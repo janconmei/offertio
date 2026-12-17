@@ -1,0 +1,224 @@
+# Offertio for your own machine or server. Run ./setup.sh once, then: docker compose up -d
+#
+# Postgres, Auth, PostgREST and Storage are the open source parts of Supabase that Offertio
+# uses; versions follow Supabase's own Docker setup. All settings live in .env.
+name: offertio
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '${OFFERTIO_BIND:-127.0.0.1}:${OFFERTIO_PORT:-3000}:80'
+    environment:
+      SITE_ADDRESS: ':80'
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      web:
+        condition: service_healthy
+
+  web:
+    # Built from this checkout, so the app and the database migrations always match.
+    image: offertio
+    build: .
+    restart: unless-stopped
+    environment:
+      ORIGIN: ${OFFERTIO_URL:?run ./setup.sh first}
+      PUBLIC_SUPABASE_URL: ${OFFERTIO_URL}
+      PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY:?run ./setup.sh first}
+      SUPABASE_INTERNAL_URL: http://gateway:8000
+      OFFERTIO_REGISTRATION: ${OFFERTIO_REGISTRATION:-closed}
+      OFFERTIO_LOGIN_LINK: auto
+      OFFERTIO_GOOGLE_LOGIN: ${OFFERTIO_GOOGLE_LOGIN:-off}
+      OFFERTIO_SUPPORT_EMAIL: ${OFFERTIO_SUPPORT_EMAIL:-}
+      OFFERTIO_TERMS_URL: ${OFFERTIO_TERMS_URL:-}
+      OFFERTIO_PRIVACY_URL: ${OFFERTIO_PRIVACY_URL:-}
+      OFFERTIO_IMPRINT_URL: ${OFFERTIO_IMPRINT_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_PLAINTEXT: ${SMTP_PLAINTEXT:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      FEEDBACK_TO: ${OFFERTIO_SUPPORT_EMAIL:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      gateway:
+        condition: service_started
+
+  # The address layout supabase-js expects, reachable only inside the Docker network.
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy run --config /etc/caddy/Gateway --adapter caddyfile
+    volumes:
+      - ./docker/Gateway:/etc/caddy/Gateway:ro
+      - ./supabase/templates:/srv/mail-templates:ro
+
+  auth:
+    image: supabase/gotrue:v2.199.0
+    restart: unless-stopped
+    # Without a mail server nobody could confirm an address, so accounts count as confirmed.
+    command:
+      - /bin/sh
+      - -c
+      - |
+        if [ -n "$$GOTRUE_SMTP_HOST" ]; then export GOTRUE_MAILER_AUTOCONFIRM=false; else export GOTRUE_MAILER_AUTOCONFIRM=true; fi
+        if [ "$$REGISTRATION" = open ]; then export GOTRUE_DISABLE_SIGNUP=false; else export GOTRUE_DISABLE_SIGNUP=true; fi
+        if [ "$$GOOGLE_LOGIN" = on ]; then export GOTRUE_EXTERNAL_GOOGLE_ENABLED=true; else export GOTRUE_EXTERNAL_GOOGLE_ENABLED=false; fi
+        exec auth
+    environment:
+      REGISTRATION: ${OFFERTIO_REGISTRATION:-closed}
+      GOOGLE_LOGIN: ${OFFERTIO_GOOGLE_LOGIN:-off}
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${OFFERTIO_URL}/auth/v1
+      GOTRUE_SITE_URL: ${OFFERTIO_URL}
+      GOTRUE_URI_ALLOW_LIST: ${OFFERTIO_URL}/auth/callback*
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD:?run ./setup.sh first}@db:5432/postgres
+      GOTRUE_DB_MAX_POOL_SIZE: 10
+      GOTRUE_DB_MAX_IDLE_POOL_SIZE: 10
+      GOTRUE_JWT_SECRET: ${JWT_SECRET:?run ./setup.sh first}
+      GOTRUE_JWT_ISSUER: ${OFFERTIO_URL}/auth/v1
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_PASSWORD_MIN_LENGTH: 8
+      GOTRUE_RATE_LIMIT_HEADER: X-Forwarded-For
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
+      GOTRUE_EXTERNAL_PHONE_ENABLED: 'false'
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: 'false'
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_SECRET:-}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${OFFERTIO_URL}/auth/v1/callback
+      # GoTrue replaces the path of API_EXTERNAL_URL, so the links need it spelled out.
+      GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
+      GOTRUE_SMTP_HOST: ${SMTP_HOST:-}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT:-587}
+      GOTRUE_SMTP_USER: ${SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${SMTP_PASSWORD:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${MAIL_FROM:-}
+      GOTRUE_SMTP_SENDER_NAME: Offertio
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://gateway:8001/magic_link.html
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://gateway:8001/confirmation.html
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://gateway:8001/recovery.html
+      GOTRUE_MAILER_TEMPLATES_INVITE: http://gateway:8001/invite.html
+      GOTRUE_MAILER_TEMPLATES_EMAIL_CHANGE: http://gateway:8001/email_change.html
+      GOTRUE_MAILER_TEMPLATES_REAUTHENTICATION: http://gateway:8001/reauthentication.html
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: Dein Anmeldelink für Offertio
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Bestätige deine E-Mail-Adresse für Offertio
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: Zurück in dein Offertio-Konto
+      GOTRUE_MAILER_SUBJECTS_INVITE: Du wurdest zu Offertio eingeladen
+      GOTRUE_MAILER_SUBJECTS_EMAIL_CHANGE: Bestätige deine neue E-Mail-Adresse
+      GOTRUE_MAILER_SUBJECTS_REAUTHENTICATION: Dein Bestätigungscode für Offertio
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:9999/health']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    depends_on:
+      db:
+        condition: service_healthy
+      gateway:
+        condition: service_started
+
+  rest:
+    image: postgrest/postgrest:v14.18
+    restart: unless-stopped
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: v2
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  storage:
+    image: supabase/storage-api:v1.98.7
+    restart: unless-stopped
+    environment:
+      ANON_KEY: ${ANON_KEY}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY:?run ./setup.sh first}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      FILE_SIZE_LIMIT: 26214400
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      GLOBAL_S3_BUCKET: offertio
+      TENANT_ID: offertio
+      REGION: local
+      ENABLE_IMAGE_TRANSFORMATION: 'false'
+    volumes:
+      - files:/var/lib/storage
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://127.0.0.1:5000/status']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Brings the database to the version of this checkout, then exits.
+  migrate:
+    image: supabase/postgres:17.6.1.136
+    restart: 'no'
+    entrypoint: ['sh', '/migrate.sh']
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./docker/migrate.sh:/migrate.sh:ro
+      - ./supabase/migrations:/migrations:ro
+    depends_on:
+      auth:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+
+  db:
+    image: supabase/postgres:17.6.1.136
+    restart: unless-stopped
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+      - db-config:/etc/postgresql-custom
+      - ./docker/db-roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-h', 'localhost']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Only for ./admin.sh backup and restore; never started by `up`.
+  volumes:
+    image: alpine:3
+    profiles: [tools]
+    volumes:
+      - db:/volumes/db
+      - db-config:/volumes/db-config
+      - files:/volumes/files
+      - ./backups:/backups
+
+volumes:
+  db:
+  db-config:
+  files:

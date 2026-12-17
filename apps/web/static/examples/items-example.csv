@@ -1,0 +1,5 @@
+name,description,type,unit,unitPrice,vatRate,sku,isActive
+Beratungsstunde,Strategie- und Unternehmensberatung,service,hour,150,8.1,BER-001,true
+Entwicklungsstunde,Software-Entwicklung,service,hour,180,8.1,ENT-001,true
+Bürostuhl,Ergonomischer Bürostuhl mit Lendenwirbelstütze,product,piece,299.90,8.1,STUHL-001,true
+Projektmanagement,Pauschalpreis für Projektmanagement,service,flat,2500,8.1,PM-001,true

@@ -1,0 +1,22 @@
+
+node_modules/
+.pnpm-store/
+dist/
+build/
+.svelte-kit/
+.vercel/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage/
+.turbo/
+*.timestamp-*
+
+# Supabase CLI link state (project ref, pooler url)
+supabase/.temp/
+
+# Docker installation: data copies and settings
+backups/
+smoke-state.json

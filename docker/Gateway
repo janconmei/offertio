@@ -1,0 +1,23 @@
+# Inside the Docker network only, never published: the address layout supabase-js expects,
+# and the texts of the sign-in mails for the auth service.
+{
+	admin off
+	auto_https off
+}
+
+http://:8000 {
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy rest:3000
+	}
+	handle_path /storage/v1/* {
+		reverse_proxy storage:5000
+	}
+}
+
+http://:8001 {
+	root * /srv/mail-templates
+	file_server
+}

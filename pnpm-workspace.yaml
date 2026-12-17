@@ -1,0 +1,20 @@
+packages:
+  - packages/*
+  - apps/*
+  - tools/*
+
+# One place for versions shared by several packages.
+catalog:
+  typescript: ^5.9.3
+  vitest: ^5.1.0
+  '@types/node': ^26.6.6
+  hono: ^4.13.17
+  zod: ^4.6.7
+  '@hono/zod-openapi': ^1.6.3
+  pdfkit: ^0.17.2
+  swissqrbill: ^4.4.4
+  nodemailer: ^10.6.7
+
+# Dependencies allowed to run install scripts (pnpm approve-builds). tsx needs esbuild's binary.
+allowBuilds:
+  esbuild: true

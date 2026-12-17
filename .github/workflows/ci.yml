@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: corepack enable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: OFFERTIO_ADAPTER=vercel pnpm --filter @offertio/web build
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Look for keys and passwords in the whole history
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --no-banner
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configure like a new owner would
+        run: |
+          ./setup.sh
+          {
+            echo 'SMTP_HOST=mail'
+            echo 'SMTP_PORT=1025'
+            echo 'SMTP_PLAINTEXT=on'
+            echo 'MAIL_FROM=offertio@example.ch'
+            echo 'COMPOSE_FILE=compose.yaml:docker/test/compose.mail.yaml'
+          } >> .env
+      - run: docker compose build
+      - run: docker compose up -d || (docker compose ps -a; exit 1)
+      - name: Walk through a new installation
+        run: |
+          a=$(./admin.sh add-user anna@example.ch | sed -n 's/^Passwort: //p')
+          b=$(./admin.sh add-user berta@example.ch | sed -n 's/^Passwort: //p')
+          echo "A=$a" >> "$GITHUB_ENV"
+          ./admin.sh list-users
+          node docker/test/smoke.mjs create http://localhost:3000 "$a" "$b"
+      - name: Backup, wipe, restore
+        run: |
+          ./admin.sh backup
+          docker compose down -v
+          ./admin.sh restore backups/*.tar.gz --yes
+          node docker/test/smoke.mjs verify http://localhost:3000 "$A"
+      - name: New passwords work, old ones do not
+        run: |
+          new=$(./admin.sh set-password anna@example.ch | sed -n 's/^Passwort: //p')
+          node docker/test/smoke.mjs verify http://localhost:3000 "$new"
+          ! node docker/test/smoke.mjs verify http://localhost:3000 "$A"
+      - name: The HTTPS variant is valid
+        run: OFFERTIO_DOMAIN=offertio.example.ch docker compose -f compose.yaml -f compose.https.yaml config -q
+      - name: Logs
+        if: failure()
+        run: docker compose logs --no-color --tail 150

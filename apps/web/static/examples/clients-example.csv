@@ -1,0 +1,4 @@
+type,name,companyName,firstName,lastName,street,streetNumber,additionalLine,postalCode,city,email,phone,website,vatNumber,notes
+company,Muster AG,Muster AG,,,Bahnhofstrasse,10,,8001,Zürich,info@muster.example,+41 44 123 45 67,https://muster.example,CHE-123.456.789,Premiumkunde
+company,TechStart GmbH,TechStart GmbH,,,Industriestrasse,25,Gebäude B,3000,Bern,kontakt@techstart.example,+41 31 987 65 43,https://techstart.example,,
+individual,Max Muster,,Max,Muster,Hauptstrasse,5,c/o Meier,4051,Basel,max@example.ch,+41 79 123 45 67,,,Privatkunde

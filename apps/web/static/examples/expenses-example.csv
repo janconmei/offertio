@@ -1,0 +1,9 @@
+date,vendor,description,category,amount,vatAmount,isRecurring,recurrenceInterval
+2026-01-15,Büro Pro,Büromaterial,office,125.50,9.75,false,
+2026-01-20,Swisscom,Mobilfunk-Abo,software,59.90,4.67,true,monthly
+2026-02-01,SBB,Zugtickets zum Kundenmeeting,travel,85.00,,false,
+2026-02-10,Apple,MacBook Pro 14,equipment,2499.00,194.67,false,
+2026-03-01,Hostpoint,Jährliches Webhosting,software,120.00,9.36,true,yearly
+2026-03-05,AXA Versicherungen,Betriebshaftpflichtversicherung,insurance,450.00,,true,yearly
+2026-03-10,Staples,Druckerpapier und Tinte,office,89.50,6.98,false,
+2026-03-15,Google Ads,Marketingkampagne,marketing,200.00,15.60,false,

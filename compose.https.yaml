@@ -1,0 +1,20 @@
+# HTTPS without a reverse proxy of your own: Caddy fetches the certificate itself. Needs a
+# domain pointing at this server and the ports 80 and 443. In .env:
+#
+#   OFFERTIO_URL=https://rechnungen.example.ch
+#   OFFERTIO_DOMAIN=rechnungen.example.ch
+#   COMPOSE_FILE=compose.yaml:compose.https.yaml
+services:
+  proxy:
+    ports: !override
+      - '80:80'
+      - '443:443'
+    environment:
+      SITE_ADDRESS: ${OFFERTIO_DOMAIN:?set OFFERTIO_DOMAIN in .env}
+      # Nothing stands in front of Caddy here, so nobody else may name a visitor's address.
+      TRUSTED_PROXIES: 127.0.0.1/32
+    volumes:
+      - certificates:/data
+
+volumes:
+  certificates:

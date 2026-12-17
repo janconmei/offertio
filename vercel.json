@@ -1,0 +1,6 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"framework": null,
+	"installCommand": "pnpm install --frozen-lockfile",
+	"buildCommand": "OFFERTIO_ADAPTER=vercel pnpm --filter web build && mkdir -p .vercel && rm -rf .vercel/output && cp -R apps/web/.vercel/output .vercel/output"
+}

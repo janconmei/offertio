@@ -1,0 +1,25 @@
+{
+	"name": "@offertio/adapter-supabase",
+	"version": "0.0.0",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"test": "vitest run",
+		"typecheck": "tsc -p tsconfig.json"
+	},
+	"dependencies": {
+		"@offertio/core": "workspace:*",
+		"@supabase/supabase-js": "^2.119.0",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@electric-sql/pglite": "^0.5.15",
+		"@types/node": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}

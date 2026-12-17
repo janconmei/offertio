@@ -1,0 +1,22 @@
+{
+	"name": "@offertio/adapter-resend",
+	"version": "0.0.0",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"test": "vitest run",
+		"typecheck": "tsc -p tsconfig.json"
+	},
+	"devDependencies": {
+		"typescript": "catalog:",
+		"vitest": "catalog:",
+		"@types/node": "catalog:"
+	},
+	"dependencies": {
+		"@offertio/core": "workspace:*"
+	}
+}

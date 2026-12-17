@@ -1,0 +1,362 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+
+@custom-variant dark (&:is(.dark *));
+@custom-variant sidebar-collapsed (&:where([data-sidebar='collapsed'] *));
+
+/*
+ * Design tokens (shadcn-svelte convention, neutral base). Surfaces, borders and
+ * background are tokens from day one so a wallpaper/glass theme later is a token
+ * swap, not a rebuild. Light first, dark as an equal mode.
+ */
+/*
+ * Design tokens. Brand: Offertio-Blau (#013364) als Primär- und Akzentfarbe, kühle
+ * Neutraltöne, grosse Radien, weiche Flächen. Light-first, Dark gleichwertig. Flächen,
+ * Ränder und Hintergrund sind Tokens, damit Wallpaper und Glas später ein Theme sind.
+ */
+:root {
+	/* Bubbles that invert the surface (chart tips, tooltips): never the page background, which
+	   is transparent in glass. */
+	--inverse: var(--foreground);
+	--inverse-foreground: var(--background);
+	--radius: 0.875rem;
+	--background: oklch(0.975 0.004 250);
+	--foreground: oklch(0.2 0.02 255);
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.2 0.02 255);
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.2 0.02 255);
+	--primary: oklch(0.31 0.085 255);
+	--primary-foreground: oklch(0.985 0.005 250);
+	--secondary: oklch(0.955 0.008 250);
+	--secondary-foreground: oklch(0.28 0.03 255);
+	--muted: oklch(0.955 0.008 250);
+	--muted-foreground: oklch(0.52 0.02 255);
+	--accent: oklch(0.94 0.02 250);
+	--accent-foreground: oklch(0.28 0.06 255);
+	--destructive: oklch(0.577 0.245 27.325);
+	--success: oklch(0.6 0.15 160);
+	--warning: oklch(0.7 0.16 65);
+	--info: oklch(0.6 0.14 240);
+	/* Text on the tinted status surfaces (badges, soft buttons): darker than the tint colour so 11 px text reaches AA. */
+	--success-ink: oklch(0.46 0.15 160);
+	--warning-ink: oklch(0.48 0.16 65);
+	--info-ink: oklch(0.46 0.14 240);
+	--destructive-ink: oklch(0.5 0.22 27);
+	--border: oklch(0.91 0.008 250);
+	--input: oklch(0.89 0.01 250);
+	--ring: oklch(0.55 0.1 255);
+	--chart-1: oklch(0.31 0.085 255);
+	--chart-2: oklch(0.6 0.14 240);
+	--chart-3: oklch(0.6 0.15 160);
+	--chart-4: oklch(0.7 0.16 65);
+	--chart-5: oklch(0.577 0.245 27.325);
+	--sidebar: oklch(0.985 0.003 250);
+	--sidebar-foreground: oklch(0.3 0.02 255);
+	--sidebar-primary: oklch(0.31 0.085 255);
+	--sidebar-primary-foreground: oklch(0.985 0.005 250);
+	--sidebar-accent: oklch(0.94 0.02 250);
+	--sidebar-accent-foreground: oklch(0.25 0.06 255);
+	--sidebar-border: oklch(0.91 0.008 250);
+	--sidebar-ring: oklch(0.55 0.1 255);
+}
+
+.dark {
+	--background: oklch(0.17 0.015 255);
+	--foreground: oklch(0.95 0.005 250);
+	--card: oklch(0.215 0.015 255);
+	--card-foreground: oklch(0.95 0.005 250);
+	--popover: oklch(0.215 0.015 255);
+	--popover-foreground: oklch(0.95 0.005 250);
+	--primary: oklch(0.78 0.09 240);
+	--primary-foreground: oklch(0.17 0.03 255);
+	--secondary: oklch(0.27 0.015 255);
+	--secondary-foreground: oklch(0.92 0.005 250);
+	--muted: oklch(0.27 0.015 255);
+	--muted-foreground: oklch(0.68 0.015 250);
+	--accent: oklch(0.3 0.03 255);
+	--accent-foreground: oklch(0.95 0.005 250);
+	--destructive: oklch(0.704 0.191 22.216);
+	--success: oklch(0.72 0.14 160);
+	--warning: oklch(0.78 0.14 70);
+	--info: oklch(0.72 0.12 240);
+	--success-ink: oklch(0.86 0.14 160);
+	--warning-ink: oklch(0.88 0.13 75);
+	--info-ink: oklch(0.86 0.12 240);
+	--destructive-ink: oklch(0.88 0.17 22);
+	--border: oklch(1 0 0 / 10%);
+	--input: oklch(1 0 0 / 14%);
+	--ring: oklch(0.65 0.08 240);
+	--chart-1: oklch(0.78 0.09 240);
+	--chart-2: oklch(0.72 0.12 240);
+	--chart-3: oklch(0.72 0.14 160);
+	--chart-4: oklch(0.78 0.14 70);
+	--chart-5: oklch(0.704 0.191 22.216);
+	--sidebar: oklch(0.19 0.015 255);
+	--sidebar-foreground: oklch(0.9 0.005 250);
+	--sidebar-primary: oklch(0.78 0.09 240);
+	--sidebar-primary-foreground: oklch(0.17 0.03 255);
+	--sidebar-accent: oklch(0.27 0.02 255);
+	--sidebar-accent-foreground: oklch(0.95 0.005 250);
+	--sidebar-border: oklch(1 0 0 / 10%);
+	--sidebar-ring: oklch(0.65 0.08 240);
+}
+
+/*
+ * Glas: a blurred wallpaper carries the page; every
+ * surface is a translucent dark material with a hairline border and a top shine.
+ */
+[data-theme='glass'] {
+	--inverse: oklch(0.97 0.003 250 / 0.96);
+	--inverse-foreground: oklch(0.2 0.02 255);
+	--radius: 1.125rem;
+	--wallpaper:
+		radial-gradient(60% 50% at 15% 10%, oklch(0.4 0.12 255 / 0.9), transparent 60%),
+		radial-gradient(50% 45% at 85% 20%, oklch(0.48 0.1 200 / 0.8), transparent 60%),
+		radial-gradient(55% 55% at 60% 90%, oklch(0.35 0.13 300 / 0.7), transparent 65%),
+		linear-gradient(180deg, oklch(0.18 0.03 255), oklch(0.11 0.02 260));
+	--material-tint: 0 0 0;
+	--material-opacity: 0.38;
+	--material-blur: 20px;
+	--material-shine: rgb(255 255 255 / 0.18);
+	--material-shadow: 0 14px 34px rgb(0 0 0 / 0.45);
+	--background: transparent;
+	--foreground: oklch(0.985 0 0 / 0.9);
+	--card: rgb(var(--material-tint) / var(--material-opacity));
+	--card-foreground: oklch(0.985 0 0 / 0.9);
+	--popover: rgb(18 19 24 / 0.82);
+	--popover-foreground: oklch(0.985 0 0 / 0.92);
+	--primary: oklch(0.8 0.09 240);
+	--primary-foreground: oklch(0.17 0.03 255);
+	--secondary: rgb(255 255 255 / 0.08);
+	--secondary-foreground: oklch(0.985 0 0 / 0.9);
+	--muted: rgb(255 255 255 / 0.06);
+	--muted-foreground: oklch(0.985 0 0 / 0.62);
+	--accent: rgb(255 255 255 / 0.12);
+	--accent-foreground: oklch(0.985 0 0);
+	--destructive: oklch(0.72 0.19 22);
+	--success: oklch(0.76 0.15 155);
+	--warning: oklch(0.82 0.15 75);
+	--info: oklch(0.78 0.11 235);
+	--success-ink: oklch(0.92 0.1 155);
+	--warning-ink: oklch(0.93 0.1 80);
+	--info-ink: oklch(0.92 0.08 235);
+	--destructive-ink: oklch(0.92 0.09 22);
+	--border: rgb(255 255 255 / 0.1);
+	--input: rgb(255 255 255 / 0.12);
+	--ring: rgb(255 255 255 / 0.25);
+	--sidebar: rgb(0 0 0 / 0.42);
+	--sidebar-foreground: oklch(0.985 0 0 / 0.88);
+	--sidebar-primary: oklch(0.8 0.09 240);
+	--sidebar-primary-foreground: oklch(0.17 0.03 255);
+	--sidebar-accent: rgb(255 255 255 / 0.1);
+	--sidebar-accent-foreground: oklch(0.985 0 0);
+	--sidebar-border: rgb(255 255 255 / 0.08);
+	--sidebar-ring: rgb(255 255 255 / 0.25);
+	--chart-1: oklch(0.8 0.09 240);
+	--chart-2: oklch(0.78 0.11 235);
+	--chart-3: oklch(0.76 0.15 155);
+	--chart-4: oklch(0.82 0.15 75);
+	--chart-5: oklch(0.72 0.19 22);
+}
+
+[data-theme='glass'] body {
+	background: oklch(0.14 0.02 260);
+}
+
+/* Wallpaper layer: slightly blurred and scaled so edges never show. */
+[data-theme='glass'] body::before {
+	content: '';
+	position: fixed;
+	inset: -3%;
+	z-index: -1;
+	background: var(--wallpaper);
+	background-size: cover;
+	filter: blur(12px) saturate(115%);
+	transform: scale(1.06);
+	pointer-events: none;
+}
+
+/* Materials: cards, chrome, dialogs and popovers. */
+[data-theme='glass'] [data-slot='card'],
+[data-theme='glass'] .surface-card,
+[data-theme='glass'] .surface-chrome,
+[data-theme='glass'] [data-slot='dialog-content'],
+[data-theme='glass'] [data-slot='popover-content'],
+[data-theme='glass'] [data-slot='dropdown-menu-content'] {
+	backdrop-filter: blur(var(--material-blur)) saturate(120%) brightness(90%);
+	-webkit-backdrop-filter: blur(var(--material-blur)) saturate(120%) brightness(90%);
+	border-color: var(--border);
+	box-shadow:
+		inset 0 1px 0 var(--material-shine),
+		var(--material-shadow);
+}
+[data-theme='glass'] .surface-chrome {
+	background: var(--sidebar);
+	box-shadow: inset 0 1px 0 var(--material-shine);
+}
+[data-theme='glass'] [data-slot='dialog-content'] {
+	background: rgb(18 19 24 / 0.72);
+	--material-blur: 40px;
+}
+/* Nested surfaces inside a material stay flat: no blur stacking. */
+[data-theme='glass'] [data-slot='card'] [data-slot='card'] {
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+	box-shadow: none;
+	background: rgb(255 255 255 / 0.04);
+}
+[data-theme='glass'] [data-slot='button'][data-variant='outline'],
+[data-theme='glass'] [data-slot='button'][data-variant='secondary'] {
+	background: rgb(255 255 255 / 0.08);
+	border-color: transparent;
+	box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+[data-theme='glass'] [data-slot='button'][data-variant='outline']:hover,
+[data-theme='glass'] [data-slot='button'][data-variant='secondary']:hover {
+	background: rgb(255 255 255 / 0.14);
+}
+[data-theme='glass'] input,
+[data-theme='glass'] select,
+[data-theme='glass'] textarea,
+[data-theme='glass'] [data-slot='rich-text'],
+[data-theme='glass'] [data-slot='choice-card']:not(:has(:checked)) {
+	background-color: rgb(255 255 255 / 0.06);
+	color-scheme: dark;
+}
+/* The material above outranks the hover and focus utilities on linked tiles. */
+[data-theme='glass'] a.surface-card:hover {
+	border-color: color-mix(in oklch, var(--primary) 40%, transparent);
+}
+[data-theme='glass'] a.surface-card:focus-visible {
+	box-shadow:
+		inset 0 1px 0 var(--material-shine),
+		0 0 0 3px var(--ring);
+}
+/* Badges in the page header sit directly on the wallpaper, whose colour would tint them. */
+[data-theme='glass'] header [data-slot='badge'] {
+	backdrop-filter: brightness(35%) saturate(50%);
+	-webkit-backdrop-filter: brightness(35%) saturate(50%);
+}
+/* Colours only: custom ::-webkit-scrollbar rules would swap the system's overlay scrollbars
+   for permanent ones, which shifts the layout when switching to glass. */
+[data-theme='glass'] * {
+	scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+}
+/* Hover fills built on --muted (rows, list items) are too faint over the wallpaper. */
+@media (hover: hover) {
+	[data-theme='glass'] :is(.hover\:bg-muted, .hover\:bg-muted\/50, .hover\:bg-muted\/40):hover {
+		background-color: rgb(255 255 255 / 0.08);
+	}
+}
+/* The page background is transparent here; a switch thumb needs a solid one. */
+[data-theme='glass'] [data-slot='switch-thumb'] {
+	background: oklch(0.985 0 0);
+}
+@media (prefers-reduced-transparency: reduce) {
+	[data-theme='glass'] {
+		--material-opacity: 0.9;
+	}
+	[data-theme='glass'] [data-slot='card'],
+	[data-theme='glass'] .surface-card,
+	[data-theme='glass'] .surface-chrome,
+	[data-theme='glass'] [data-slot='dialog-content'] {
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+	}
+}
+
+@theme inline {
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--color-inverse: var(--inverse);
+	--color-inverse-foreground: var(--inverse-foreground);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--color-info: var(--info);
+	--color-success-ink: var(--success-ink);
+	--color-warning-ink: var(--warning-ink);
+	--color-info-ink: var(--info-ink);
+	--color-destructive-ink: var(--destructive-ink);
+	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+	--radius-2xl: calc(var(--radius) + 8px);
+	--radius-3xl: calc(var(--radius) + 14px);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
+	--color-chart-3: var(--chart-3);
+	--color-chart-4: var(--chart-4);
+	--color-chart-5: var(--chart-5);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	html {
+		font-feature-settings: 'cv11', 'ss01';
+		-webkit-font-smoothing: antialiased;
+	}
+	body {
+		@apply bg-background text-foreground;
+	}
+	h1,
+	h2,
+	h3 {
+		@apply tracking-tight;
+	}
+	input[type='checkbox'],
+	input[type='radio'] {
+		accent-color: var(--primary);
+	}
+	::selection {
+		background: color-mix(in oklch, var(--primary) 18%, transparent);
+	}
+}
+
+/* Dark and glass show the logo as white line art without paper (OffertioLogo.svelte). */
+.dark {
+	--logo-paper: transparent;
+}
+
+@layer utilities {
+	.ease-expo {
+		transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+	}
+	/* Chrome surfaces (sidebar, bars) sit on the canvas like frosted panels. */
+	.surface-chrome {
+		background: color-mix(in oklch, var(--sidebar) 88%, transparent);
+		backdrop-filter: blur(14px);
+	}
+	.tabular {
+		font-variant-numeric: tabular-nums;
+	}
+}

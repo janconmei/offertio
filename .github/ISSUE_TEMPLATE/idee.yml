@@ -1,0 +1,15 @@
+name: Idee
+description: Ein Vorschlag für Offertio
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Welches Problem löst das?
+      description: Beschreibe die Situation aus deinem Alltag. Bitte ohne echte Kundendaten.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Wie könnte es gehen?

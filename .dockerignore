@@ -1,0 +1,13 @@
+.git
+.github
+.vercel
+.claude
+**/node_modules
+**/.svelte-kit
+**/build
+**/.env
+**/.env.*
+*.log
+backups
+docs
+supabase

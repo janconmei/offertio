@@ -1,0 +1,27 @@
+# One address for everything the browser needs: the app and, under /auth/v1, the sign-in.
+# The data API and the file store stay inside the Docker network; only the app talks to them.
+{
+	admin off
+	# Behind a reverse proxy of your own, the visitor's address is the one that proxy reports.
+	# Otherwise everybody would share one limit for sign-in attempts.
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES:private_ranges}
+		trusted_proxies_strict
+	}
+}
+
+{$SITE_ADDRESS::80} {
+	handle_path /auth/v1/* {
+		# Creating and deleting accounts needs the service key and never comes from outside.
+		# Inside this block on purpose: Caddy runs handle_path before a respond next to it.
+		@admin path /admin /admin/* /invite /generate_link
+		respond @admin 404
+
+		reverse_proxy auth:9999 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
